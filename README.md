@@ -5,7 +5,7 @@ HoldMyTurn helps ASL signers take a turn in Google Meet. The signer installs one
 ## Try it in Chrome
 
 1. Download the repository using **Code > Download ZIP** and extract it.
-2. Open **chrome://extensions**, enable **Developer mode**, choose **Load unpacked** and select the **extension** folder containing manifest.json. No build is required.
+2. Open **chrome://extensions**, enable **Developer mode**, choose **Load unpacked** and select the extracted folder that directly contains **manifest.json** (usually **HoldMyTurn-main** or **HoldMyTurn-Judges**). No build is required.
 3. For live ASL or the recorded demo, enter your own Sign-Speak secret in extension Settings. Choose a voice and preview it privately.
 4. Open Google Meet. Click the extension icon, enable HoldMyTurn and allow Meet to reload. Join with the camera and microphone enabled. Generated speech replaces physical microphone audio while enabled.
 5. In the sidebar choose **Play ASL demo in Meet** for the recorded example or **Start live detection** to sign. Check the result from a second device with its microphone muted. Stop the session when finished.
@@ -22,6 +22,6 @@ This hackathon edition includes four Phonon voices (Harper, Sterling, Zoey and E
 
 Use footage with permission. Live and demo sessions send video to Sign-Speak and use API credits. The secret is kept in local extension storage. Remove it in Settings on a shared machine. Never commit credentials. Conversation history uses browser session storage.
 
-See [demo attribution](extension/ASL-Welcome.txt), [model credits and noncommercial terms](extension/phonon/NOTICE.txt) and [runtime notices](extension/phonon-tts/THIRD_PARTY_LICENSES.md). Third-party materials retain their own licenses.
+See [demo attribution](ASL-Welcome.txt), [model credits and noncommercial terms](phonon/NOTICE.txt) and [runtime notices](phonon-tts/THIRD_PARTY_LICENSES.md). Third-party materials retain their own licenses.
 
-Piper voice credits and terms are in the [Lessac](extension/lessac-MODEL_CARD) and [Ryan](extension/ryan-MODEL_CARD) model cards. Speech uses [Piper WASM](https://github.com/diffusion-studio/piper-wasm) and [ONNX Runtime](https://github.com/microsoft/onnxruntime).
+Piper voice credits and terms are in the [Lessac](lessac-MODEL_CARD) and [Ryan](ryan-MODEL_CARD) model cards. Speech uses [Piper WASM](https://github.com/diffusion-studio/piper-wasm) and [ONNX Runtime](https://github.com/microsoft/onnxruntime).
