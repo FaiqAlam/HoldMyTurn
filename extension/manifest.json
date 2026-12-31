@@ -1,0 +1,15 @@
+{
+ "manifest_version":3,"name":"HoldMyTurn","version":"0.5.0",
+ "minimum_chrome_version":"116",
+ "permissions":["sidePanel","storage"],
+ "options_page":"settings.html",
+ "description":"Highlight your signing and speak English captions through Google Meet.",
+ "host_permissions":["https://meet.google.com/*","https://api.sign-speak.com/*"],
+ "action":{"default_title":"Open HoldMyTurn"},
+ "background":{"service_worker":"open.js"},
+ "content_security_policy":{"extension_pages":"script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"},
+ "content_scripts":[
+ {"matches":["https://meet.google.com/*"],"js":["media.js"],"world":"MAIN","run_at":"document_start"},
+ {"matches":["https://meet.google.com/*"],"js":["meeting.js","bridge.js"],"run_at":"document_start"}
+ ]
+}
