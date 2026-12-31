@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>HoldMyTurn</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f1f5f4;color:#142e34;font:15px/1.45 system-ui}
+header{background:#102e36;color:white;padding:19px 22px}
+h1{font-size:21px;letter-spacing:-.7px;margin:0 0 6px}
+#status{color:#8bf1d1;font-size:13px}
+main{padding:16px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.row>*{min-width:0}
+#listen{width:auto;white-space:nowrap}
+#voice{flex:1}
+label{font-weight:600;font-size:14px}
+textarea,select{font-weight:400;font-size:15px}
+[hidden]{display:none!important}
+button,input,textarea,select{font:inherit;border:1px solid #aac2be;border-radius:10px;padding:10px;background:white;color:inherit;width:100%}
+button{cursor:pointer;font-weight:600}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:#006655;color:white;border-color:#006655}
+textarea{resize:vertical;display:block;margin-top:5px}
+.row{display:flex;gap:8px}
+small,summary{font-size:13px;color:#405a61}
+summary{cursor:pointer}
+output{font-weight:550;overflow-wrap:anywhere}
+input{margin:8px 0}
+#settings{float:right;display:flex;width:auto;align-items:center;gap:6px;color:white;background:#21464b;border:1px solid #547376;font-size:13px;padding:7px 10px}
+#setup{border-radius:12px;padding:12px;background:#e1eee9;margin:6px 0}
+#setup button{margin-top:8px}
+#live{margin-top:9px}
+#voice{min-width:0;font-size:14px}
+#feedback:empty{display:none}
+#preview{margin-top:8px;border-radius:10px}
+details[open]>summary{margin-bottom:10px}
+.turnCard{background:white;border:1px solid #c6d9d4;padding:12px;border-radius:12px;min-width:0}
+.turnCard label{display:flex;align-items:center;gap:9px;font-weight:500;cursor:pointer;margin:6px 0}
+.turnCard input{width:17px;height:17px;accent-color:#006655;margin:0;flex:none}
+#currentTurn{display:block;color:#102e36;font-size:17px;line-height:1.38;overflow-wrap:anywhere;white-space:pre-wrap}
+#currentTurn:empty,#handState:empty{display:none}
+#handState{display:block;color:#006655;font-size:13px;font-weight:600}
+#turnCount{float:right;background:#e2eee9;border-radius:9px;padding:0 8px}
+#historyList{list-style:none;padding:0;max-height:260px;overflow:auto;overflow-wrap:anywhere;font-size:15px;margin:9px 0}
+#historyList li{border-top:1px solid #dae7e3;padding:8px 0}
+#historyList small{font-size:12px;color:#245b55}
+#conversation button{font-size:13px;padding:7px}
+</style>
+<header><button id="settings" title="Settings" aria-label="Settings"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l.6 2.6 2.2 1.2 2.5-.8 2 3.5-1.9 1.9v3.2l1.9 1.9-2 3.5-2.5-.8-2.2 1.2L14 22h-4l-.6-2.6-2.2-1.2-2.5.8-2-3.5 1.9-1.9v-3.2L2.7 8.5l2-3.5 2.5.8 2.2-1.2Z"/></svg>Settings</button><h1>HoldMyTurn</h1><div id="status">Connecting to Meet…</div><div id="sendRate" hidden style="font-size:12px;color:#b8f1e0"></div></header>
+<main>
+<button id="enable">Enable for this tab</button>
+<small id="hint">Enabling reloads Meet and replaces your mic with generated speech. Enable before joining.</small>
+<div class="row"><button id="mark">Highlight signing</button><button id="stop">Stop</button></div>
+<section class="turnCard">
+<output id="currentTurn" aria-live="polite" dir="auto"></output>
+<label><input id="readable" type="checkbox" checked>Unmirror my self-view</label>
+<label><input id="raiseOnSign" type="checkbox">Raise my Meet hand when I sign</label>
+<small id="handState" role="status"></small>
+<details id="conversation"><summary>Conversation history <span id="turnCount">0</span></summary>
+<label><input id="meetText" type="checkbox">Include visible Meet captions</label>
+<small id="historyHint">Your signed and typed turns stay in this tab’s session. Turn on Meet CC to include other speakers.</small>
+<p id="noTurns">No completed turns yet.</p>
+<ol id="historyList"></ol>
+<div class="row"><button id="exportTurns" disabled>Save text</button><button id="clearTurns" disabled>Clear</button></div>
+</details>
+</section>
+<label for="voice">Meeting voice</label>
+<div class="row"><select id="voice"></select><button id="listen" disabled>Preview</button></div>
+<small id="voiceStatus" role="status">Loading voice…</small>
+<label>English caption<textarea id="phrase" rows="3" maxlength="160" placeholder="Type a phrase or translate a sign"></textarea></label>
+<button class="primary" id="speak">Speak in Meet</button>
+<output id="feedback" aria-live="polite"></output>
+<details open><summary>Translate ASL with IRIS 5</summary>
+<div id="setup">Connect Sign-Speak to translate ASL.<button id="connect">Add API key ↗</button></div><div id="connected" hidden>
+<p><b>Completed phrases play aloud automatically.</b> Keep Meet unmuted. Stop ends speech and live detection.</p>
+<small>Live video goes to Sign-Speak and uses credits even while idle.</small>
+<video id="preview" muted playsinline autoplay style="width:100%;max-height:140px" hidden></video>
+<button id="live">Start live detection</button>
+<button id="demo">Play ASL demo in Meet</button>
+<small id="demoInfo">John Muir welcome · 0.75× · 1:57. Recorded ASL replaces your camera in Meet and goes to Sign-Speak for translation.</small>
+<div id="liveInfo" role="status" style="overflow-wrap:anywhere"></div>
+<details><summary>Translate a recorded clip</summary>
+<small>Record up to 12 seconds. Finishing sends the camera clip to Sign-Speak for translation. Review the text above before speaking.</small>
+<button id="record">Record signing</button>
+</details>
+</div></details>
+</main><script src="voices.js"></script><script src="live.js"></script><script src="panel.js"></script><script src="turns.js"></script><script src="speech.js"></script></html>
