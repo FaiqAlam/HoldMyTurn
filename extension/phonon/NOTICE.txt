@@ -1,0 +1,13 @@
+Gradium Phonon English speech models by Gradium
+https://huggingface.co/gradium/phonon-4.5m-en-9voices
+https://huggingface.co/gradium/phonon-6.8m-en
+The Q8 model weights, configurations and tokenizers are used under CC BY-NC 4.0.
+https://creativecommons.org/licenses/by-nc/4.0/
+The models are unmodified. HoldMyTurn selects the speaker and trims silence in the generated audio.
+
+Voice conditions and speaker files selected from Gradium's demo
+https://gradium-phonon.static.hf.space/models.json
+https://huggingface.co/gradium/phonon-voices
+Gradium Phonon Voices is licensed under Apache 2.0. See LICENSE-APACHE.
+
+Voice previews were generated locally with these models.
