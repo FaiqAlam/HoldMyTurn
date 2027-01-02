@@ -53,7 +53,7 @@ async function refresh(){
       }
     }
     $('status').textContent=active?
-      [s.video?(s.fps?s.fps+' fps · camera':'Camera connected'):'Camera off',s.audio?'Audio connected':'Audio off',s.playing?'Speaking':s.signing?'Signing':''].filter(Boolean).join(' · '):
+      [s.video?(s.fps?s.fps+' fps · camera':'Camera connected'):'Camera off',s.audioReady?'Audio ready':s.audio?'Unmute and click in Meet':'Audio off',s.playing?'Speaking':s.signing?'Signing':''].filter(Boolean).join(' · '):
       'Ready to enable on this Meet tab'
     const stats=s.outgoing
     $('sendRate').hidden=!stats||!active||!s.cameraOn

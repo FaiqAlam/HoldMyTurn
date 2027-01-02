@@ -14,6 +14,13 @@
 <div class="privacy"><strong>On this computer</strong><p>Voices run locally. Your key stays in this Chrome profile and goes only to Sign-Speak. Chrome stores it on disk without encryption by the extension.</p></div>
 </aside>
 <section>
+<div id="cameraSetup">
+<h2>Camera access</h2>
+<p>HoldMyTurn needs separate camera permission to recognize signing. This check stays on your device and stops immediately.</p>
+<button type="button" class="primary" id="allowCamera">Allow camera</button>
+<output id="cameraStatus" aria-live="polite"></output>
+<hr>
+</div>
 <div class="heading"><h2>Sign-Speak</h2><span id="badge">Optional</span></div>
 <p id="description">Connect for live ASL translation. You can type and speak without a key.</p>
 <form id="connection">

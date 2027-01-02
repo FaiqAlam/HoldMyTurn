@@ -17,11 +17,11 @@ An ASL signer can lose their turn while the rest of the meeting waits for Englis
 
 Join the same meeting from a second Chrome profile or device without the extension. Mute that participant's mic, switch off their camera and keep their speakers on. Pin the signer's tile. Use headphones to prevent echo.
 
-1. In the signer's sidebar, click **Play ASL demo in Meet**. The bundled John Muir ASL recording replaces the signer's outgoing video and plays at 0.75x. Sign-Speak translates it during playback. You can stop early.
+1. In the signer's sidebar, click **Start live detection**. Wait for the ready message. Sign in ASL with face and both hands in frame, or point the webcam at a second screen playing authorized ASL footage. Keep the display steady and mute the source audio.
 2. Watch the second participant's screen. Look for the signing indicator, then captions on the signer's video. Listen for spoken English and compare the last words with the caption. Recognition can take several seconds and can make mistakes.
-3. End the demo to restore the camera. For a live test with a consenting signer, click **Start live detection**. Sign with both hands and your face visible. Click **Stop** when finished.
+3. Click **Stop** when finished. For the optional clip test, expand **Translate a recorded clip**, record a short ASL phrase, check the translation and click **Speak in Meet**.
 
-**API access:** Live detection, recorded clips and demo recognition use the tester's Sign-Speak account and can consume credits, including while connected and idle. For a local audio check without a key, type a sentence and select **Speak in Meet**. This checks captions and speech only.
+**API access:** Live detection and recorded clips use the tester's Sign-Speak account and can consume credits, including while connected and idle. For a local audio check without a key, type a sentence and select **Speak in Meet**. This checks captions and speech only.
 
 ### Troubleshooting
 
@@ -46,8 +46,8 @@ This hackathon edition includes four Phonon voices (Harper, Sterling, Zoey and E
 
 ## Privacy and credits
 
-Use footage with permission. Live and demo sessions send video to Sign-Speak and use API credits. The secret is kept in local extension storage. Remove it in Settings on a shared machine. Never commit credentials. Conversation history uses browser session storage.
+Use footage with permission. Live and recorded signing sessions send video to Sign-Speak and use API credits. The secret is kept in local extension storage. Remove it in Settings on a shared machine. Never commit credentials. Conversation history uses browser session storage.
 
-See [demo attribution](ASL-Welcome.txt), [model credits and noncommercial terms](phonon/NOTICE.txt) and [runtime notices](phonon-tts/THIRD_PARTY_LICENSES.md). Third-party materials retain their own licenses.
+See [model credits and noncommercial terms](phonon/NOTICE.txt) and [runtime notices](phonon-tts/THIRD_PARTY_LICENSES.md). Third-party materials retain their own licenses.
 
 Piper voice credits and terms are in the [Lessac](lessac-MODEL_CARD) and [Ryan](ryan-MODEL_CARD) model cards. Speech uses [Piper WASM](https://github.com/diffusion-studio/piper-wasm) and [ONNX Runtime](https://github.com/microsoft/onnxruntime).

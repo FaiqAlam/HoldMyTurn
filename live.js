@@ -1,124 +1,17 @@
 const $=id=>document.getElementById(id)
 let live=null
 const liveInfo=text=>$('liveInfo').textContent=text
-async function connectStory(state){
-  const peer=state.relay=new RTCPeerConnection({iceServers:[]})
-  peer.addTrack(state.capture.getVideoTracks()[0],state.capture)
-  const gathered=new Promise(resolve=>{
-    peer.onicegatheringstatechange=()=>{if(peer.iceGatheringState==='complete')resolve()}
-    state.abort.signal.addEventListener('abort',()=>resolve(),{once:true})
-  })
-  await peer.setLocalDescription(await peer.createOffer())
-  await gathered
-  if(live!==state)return
-  const result=await send('demoTab',{offer:peer.localDescription.sdp})
-  if(live!==state)return
-  if(!result.answer)throw Error('Refresh the Meet tab to enable the demo.')
-  await peer.setRemoteDescription({type:'answer',sdp:result.answer})
-  if(peer.connectionState!=='connected'){
-    await new Promise((resolve,reject)=>{
-      const timer=setTimeout(()=>reject(Error('Meet video connection timed out.')),8000)
-      function check(){
-        if(peer.connectionState==='connected'||state.abort.signal.aborted){
-          clearTimeout(timer)
-          resolve()
-        }
-      }
-      peer.onconnectionstatechange=check
-      state.abort.signal.addEventListener('abort',check,{once:true})
-      check()
-    })
-  }
-  peer.onconnectionstatechange=()=>{
-    if(live===state&&['failed','disconnected','closed'].includes(peer.connectionState))endLive('Demo disconnected · Camera restored')
-  }
-}
-const demoLabel=$('demo').textContent
-async function loadDemo(){
-  const player=document.createElement('video')
-  player.muted=true
-  player.playsInline=true
-  player.playbackRate=0.75
-  player.src='ASL-Welcome.mp4'
-  await new Promise((resolve,reject)=>{
-    player.onloadeddata=resolve
-    player.onerror=()=>reject(Error('Could not open the bundled ASL video.'))
-    player.load()
-  })
-  // Send a stationary opening frame while the interpreter connects.
-  const canvas=document.createElement('canvas')
-  canvas.width=640
-  canvas.height=360
-  const ctx=canvas.getContext('2d',{alpha:false})
-  const draw=()=>ctx.drawImage(player,0,0,640,360)
-  draw()
-  const capture=canvas.captureStream(24)
-  const interval=setInterval(draw,1000/24)
-  capture.dispose=()=>{
-    clearInterval(interval)
-    player.pause()
-    player.onended=null
-    player.removeAttribute('src')
-    player.load()
-    capture.getTracks().forEach(t=>t.stop())
-  }
-  capture.player=player
-  return capture
-}
-$('demo').onclick=async()=>{
-  if(live?.capture)return endLive('Demo ended · Camera restored')
-  if(!active||busy)return liveInfo('Enable Meet and finish your current turn first.')
-  $('demo').disabled=true
-  $('live').disabled=true
-  let capture
-  try{
-    capture=await loadDemo()
-    if(live)endLive('Switching to demo…')
-    await beginSession(capture)
-  }catch(error){liveInfo(error.message)}
-  finally{
-    if(capture&&live?.capture!==capture)capture.dispose()
-    $('demo').disabled=$('live').disabled=false
-  }
-}
-async function playDemo(state){
-  const player=state.capture.player
-  player.onended=()=>{
-    if(live!==state)return
-    liveInfo('Finishing the last translation…')
-    const finish=async()=>{
-      if(live!==state)return
-      const status=await send('status').catch(()=>null)
-      if(live!==state)return
-      if(state.recognizing||state.queue.length||busy||status?.playing){
-        state.cut=setTimeout(finish,350)
-      }else endLive('Demo ended · Camera restored')
-    }
-    state.cut=setTimeout(finish,2500)
-  }
-  player.playbackRate=0.75
-  await player.play()
-  if(live!==state)return
-  liveInfo('Playing ASL welcome · 0.75×')
-}
 function endLive(reason){
   if(!live) return
   const current=live
-  clearTimeout(current.cut)
   clearTimeout(current.commitTimer)
   clearTimeout(current.draftTimer)
   cancelSpeechJob()
   live=null
-  current.capture?.dispose()
-  $('demo').hidden=false
-  $('demoInfo').hidden=false
   generation++
   requested=''
   busy=false
   current.abort.abort()
-  current.relay?.close()
-  if(current.capture)send('endDemo').catch(()=>{})
-  $('demo').textContent=demoLabel
   current.pc.close()
   current.media?.getTracks().forEach(t=>t.stop())
   $('preview').srcObject=null
@@ -239,7 +132,7 @@ function setSigning(state,value){
   state.signing=value
   if(value)state.turnId++
   else precomputeLastDraft(state)
-  send('sign',{value,demo:!!state.capture}).catch(e=>{if(live===state)endLive(e.message)})
+  send('sign',{value}).catch(e=>{if(live===state)endLive(e.message)})
   liveInfo(value?'Signing…':'Live · Waiting for next turn')
 }
 function handleEvent(msg,state){
@@ -269,11 +162,6 @@ function handleEvent(msg,state){
       break
     case 'session.waiting': liveInfo('Waiting for IRIS…');break
     case 'session.admitted':
-      $('demo').hidden=$('demoInfo').hidden=false
-      if(state.capture){
-        playDemo(state).catch(e=>{if(state===live)endLive(e.message)})
-        return
-      }
       liveInfo('Live · Ready to sign · Auto-speak on')
       break
     case 'sign_activity_detection.activity':
@@ -295,23 +183,34 @@ function handleEvent(msg,state){
     case 'session.ended': endLive('Ended · '+msg.reason);break
   }
 }
+function requestCameraAccess(){
+  $('cameraAccess').hidden=false
+  liveInfo('Allow the HoldMyTurn camera in Settings, then return to Meet and start again.')
+}
+$('cameraAccess').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('settings.html?camera=1')})
 $('live').onclick=()=>beginSession()
-async function beginSession(capture=null){
+async function beginSession(){
   if(live)return endLive('Disconnected')
   if(!active||busy)return liveInfo('Enable Meet and finish your current turn first.')
-  $('demo').disabled=true
   $('live').disabled=true
   liveInfo('Connecting to Sign-Speak…')
   let session
   const revision=connectionRevision
   try{
+    // Chrome can dismiss the first camera prompt in the side panel.
+    const permission=await navigator.permissions.query({name:'camera'}).catch(()=>null)
+    if(permission&&permission.state!=='granted'){
+      requestCameraAccess()
+      if(permission.state==='prompt')await $('cameraAccess').onclick()
+      return
+    }
+    $('cameraAccess').hidden=true
     session=await account('session')
     if(revision!==connectionRevision)return liveInfo('Key changed. Start live detection again.')
   }catch(e){return liveInfo(e.message)}
-  finally{$('live').disabled=false;$('demo').disabled=false}
+  finally{$('live').disabled=false}
   const pc=new RTCPeerConnection({iceServers:session.servers||[]})
-  const state=live={continuous:session.continuous,capture,pc,abort:new AbortController(),queue:[],waitingSince:[],seen:new Set(),committed:new Map(),turnId:0}
-  $('demo').hidden=true
+  const state=live={continuous:session.continuous,pc,abort:new AbortController(),queue:[],waitingSince:[],seen:new Set(),committed:new Map(),turnId:0}
   refresh()
   $('live').textContent='Disconnect IRIS'
   liveInfo('Connecting camera…')
@@ -319,21 +218,12 @@ async function beginSession(capture=null){
     const status=await send('status')
     if(live!==state)return
     if(!status.cameraOn)throw Error('Enable the Meet camera first.')
-    const media=capture||await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false})
+    const media=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false})
     if(live!==state){media.getTracks().forEach(t=>t.stop());return}
     state.media=media
     $('preview').srcObject=media
     $('preview').hidden=false
     media.getVideoTracks()[0].onended=()=>{if(live===state)endLive('Camera disconnected')}
-    if(capture){
-      const track=capture.getVideoTracks()[0]
-      track.onended=()=>{if(live===state)endLive('Demo ended · Camera restored')}
-      if(track.readyState!=='live')throw Error('Demo closed.')
-      $('demo').textContent='End demo & restore camera'
-      $('demo').hidden=false
-      await connectStory(state)
-      if(live!==state)return
-    }
     const events=pc.createDataChannel('sign-speak-events')
     state.events=events
     events.onmessage=e=>handleEvent(JSON.parse(e.data),state)
@@ -343,7 +233,7 @@ async function beginSession(capture=null){
     const sender=pc.addTrack(media.getVideoTracks()[0],media)
     const limits=sender.getParameters()
     if(limits.encodings?.length){
-      limits.encodings[0].maxFramerate=24
+      limits.encodings[0].maxFramerate=30
       limits.encodings[0].scaleResolutionDownBy=Math.max(1,(media.getVideoTracks()[0].getSettings().width||640)/640)
       await sender.setParameters(limits).catch(()=>{})
     }
@@ -375,6 +265,10 @@ async function beginSession(capture=null){
     url=target.href
     await pc.setRemoteDescription({type:'answer',sdp:await response.text()})
     trickle()
-  }catch(e){if(live===state)endLive(e.message)}
+  }catch(e){
+    if(live!==state)return
+    endLive(e.message)
+    if(e.name==='NotAllowedError'&&!state.media)requestCameraAccess()
+  }
 }
 

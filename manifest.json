@@ -1,5 +1,5 @@
 {
- "manifest_version":3,"name":"HoldMyTurn","version":"0.5.0",
+ "manifest_version":3,"name":"HoldMyTurn","version":"0.5.2",
  "minimum_chrome_version":"116",
  "permissions":["sidePanel","storage"],
  "options_page":"settings.html",

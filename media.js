@@ -3,48 +3,6 @@
   const active=sessionStorage.getItem(flag)==='yes'
   const cameras=new Map()
   const microphones=new Map()
-  let demo=null, demoRelay=null
-  window.addEventListener('pagehide',clearDemo)
-  async function receiveDemoTab(offer){
-    clearDemo()
-    const peer=demoRelay=new RTCPeerConnection({iceServers:[]})
-    peer.onconnectionstatechange=()=>{
-      if(peer===demoRelay&&['disconnected','failed','closed'].includes(peer.connectionState))clearDemo()
-    }
-    peer.ontrack=({track})=>{
-      if(peer!==demoRelay)return
-      const player=demo=document.createElement('video')
-      player.muted=true
-      player.playsInline=true
-      player.srcObject=new MediaStream([track])
-      track.onended=()=>{if(peer===demoRelay)clearDemo()}
-      player.play().catch(()=>{if(peer===demoRelay)clearDemo()})
-    }
-    try{
-      await peer.setRemoteDescription({type:'offer',sdp:offer})
-      const gathered=new Promise(resolve=>{
-        peer.onicegatheringstatechange=()=>{if(peer.iceGatheringState==='complete')resolve()}
-        peer.onsignalingstatechange=()=>{if(peer.signalingState==='closed')resolve()}
-      })
-      await peer.setLocalDescription(await peer.createAnswer())
-      await gathered
-      if(peer!==demoRelay)throw Error('Demo closed.')
-      return peer.localDescription.sdp
-    }catch(error){
-      if(peer===demoRelay)clearDemo()
-      throw error
-    }
-  }
-  function clearDemo(){
-    const peer=demoRelay
-    demoRelay=null
-    peer?.close()
-    if(!demo)return
-    demo.pause()
-    demo.srcObject=null
-    URL.revokeObjectURL(demo.src)
-    demo=null
-  }
   let caption='', signing=false, playing=null, recorder=null, recordingTimer
   const devices=navigator.mediaDevices
   if(!devices) return
@@ -179,16 +137,7 @@
     function compose(frame,w,h){
       if(canvas.width!==w)canvas.width=w
       if(canvas.height!==h)canvas.height=h
-      if(demo?.videoWidth){
-        const ratio=Math.min(w/demo.videoWidth,h/demo.videoHeight)
-        const width=demo.videoWidth*ratio,height=demo.videoHeight*ratio
-        ctx.fillStyle='#081b22'
-        ctx.fillRect(0,0,w,h)
-        ctx.drawImage(demo,(w-width)/2,(h-height)/2,width,height)
-        ctx.fillStyle='white'
-        ctx.font='bold '+w*.023+'px sans-serif'
-        ctx.fillText('ASL demo · NPS · 0.75×',w*.52,h*.065,w*.45)
-      }else ctx.drawImage(frame,0,0,w,h)
+      ctx.drawImage(frame,0,0,w,h)
       if(signing||playing||caption)overlay(w,h)
     }
     function needsOverlay(){
@@ -200,7 +149,7 @@
         start=now
       }
       if(now>captionExpires&&!playing)caption=''
-      return demo||signing||playing||caption
+      return signing||playing||caption
     }
     let out,cleanup
     if(window.MediaStreamTrackProcessor&&window.MediaStreamTrackGenerator){
@@ -304,7 +253,15 @@
     caption=''
     signing=false
   }
-  function speak(msg){
+  async function speak(msg){
+    if(!microphones.size)throw Error('Enable HoldMyTurn before joining. Reload Meet and join with microphone access.')
+    const enabled=[...microphones].filter(([track])=>track.enabled&&track.readyState==='live')
+    if(!enabled.length)throw Error('Unmute the signer in Meet to send speech.')
+    for(const [, {context}] of enabled){
+      if(context.state==='suspended'){
+        await Promise.race([context.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,200))])
+      }
+    }
     playing?.forEach(source=>source.stop())
     playing=null
     const speed=[0.9,1.1].includes(msg.speed)?msg.speed:1
@@ -347,8 +304,6 @@
     try{
       switch(msg.action){
         case 'status': measureVideo().catch(()=>{});break
-        case 'demoTab': port.postMessage({answer:await receiveDemoTab(msg.offer)});return
-        case 'endDemo': clearDemo();break
         case 'enable':
           if(msg.value) sessionStorage.setItem(flag,'yes')
           else sessionStorage.removeItem(flag)
@@ -366,7 +321,7 @@
           cancel()
           if(recorder?.state==='recording') recorder.stop()
           break
-        case 'speak': speak(msg); break
+        case 'speak': await speak(msg); break
         case 'record': {
           const track=Array.from(cameras).reverse().find(([out])=>out.enabled)?.[1].track
           if(!track) throw Error('Turn on your Meet camera.')
@@ -391,7 +346,7 @@
       const cameraOn=Array.from(cameras.keys()).some(out=>out.enabled&&out.readyState==='live')
       const localVideoIds=Array.from(cameras.keys()).flatMap(t=>[t.id,t.label]).filter(Boolean)
       const remainingMs=playing?Math.max(0,playbackEnd-performance.now()):0
-      port.postMessage({active,outgoing,localVideoIds,video:cameras.size,fps:Array.from(cameras.values()).at(-1)?.fps,cameraOn,audio:microphones.size,playing:!!playing,remainingMs,signing})
+      port.postMessage({active,outgoing,localVideoIds,video:cameras.size,fps:Array.from(cameras.values()).at(-1)?.fps,cameraOn,audio:microphones.size,audioReady:[...microphones].some(([track,{context}])=>track.enabled&&context.state==='running'),playing:!!playing,remainingMs,signing})
     }catch(error){port.postMessage({error:error.message})}
   })
 })()

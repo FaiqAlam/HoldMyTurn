@@ -116,7 +116,7 @@ const meetingTurns=(()=>{
     if(action.action==='sign'){
       if(action.value){
         show('Signing…','',12000)
-        if(!action.demo)raise()
+        raise()
         if(owned)settle(30000)
       }else{
         if(!subtitle.textContent)show('Translating…','',3200)
@@ -129,7 +129,7 @@ const meetingTurns=(()=>{
       show('Speaking',action.text,Math.max(ms+700,3400))
       if(owned||attempted)settle(ms+600)
     }
-    if(['stop','endDemo','enable'].includes(action.action)){
+    if(['stop','enable'].includes(action.action)){
       release()
       card.remove()
     }

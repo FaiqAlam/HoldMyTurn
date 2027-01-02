@@ -128,3 +128,19 @@ $('speed').onchange=()=>{
 }
 window.onstorage=()=>{choose();$('speed').value=localStorage.getItem('speed')||'1'}
 window.onpagehide=stop
+
+const cameraButton=$('allowCamera')
+cameraButton.onclick=async()=>{
+  cameraButton.disabled=true
+  const result=$('cameraStatus')
+  try{
+    const camera=await navigator.mediaDevices.getUserMedia({video:true,audio:false})
+    camera.getTracks().forEach(track=>track.stop())
+    result.textContent='Camera ready. Return to Meet and click Start live detection.'
+  }catch(error){
+    result.textContent=error.name==='NotAllowedError'
+      ?'Allow camera access for HoldMyTurn in Chrome camera settings, then retry.'
+      :error.message
+  }finally{cameraButton.disabled=false}
+}
+if(location.search.includes('camera=1'))cameraButton.focus()
